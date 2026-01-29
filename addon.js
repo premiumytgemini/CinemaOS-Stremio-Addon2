@@ -1,4 +1,4 @@
-const { addonBuilder, serveHTTP } = require("stremio-addon-sdk");
+const { addonBuilder, getRouter } = require("stremio-addon-sdk");
 const axios = require("axios");
 const crypto = require("crypto");
 
@@ -320,7 +320,6 @@ builder.defineStreamHandler(async (args) => {
 
 // Serve the addon
 const addonInterface = builder.getInterface();
-const port = process.env.PORT || 7000;
 
 // Create Express app for both HTTP server and Stremio addon
 const express = require("express");
@@ -336,8 +335,14 @@ app.get("/manifest.json", (req, res) => {
     res.json(manifest);
 });
 
-// Serve the addon
-serveHTTP(addonInterface, { server: app, port });
+app.use("/", getRouter(addonInterface));
 
-console.log(`CinemaOS Stremio addon running on port ${port}`);
-console.log(`Manifest URL: http://localhost:${port}/manifest.json`);
+module.exports = app;
+
+if (!process.env.VERCEL) {
+    const port = process.env.PORT || 7000;
+    app.listen(port, () => {
+        console.log(`CinemaOS Stremio addon running on port ${port}`);
+        console.log(`Manifest URL: http://localhost:${port}/manifest.json`);
+    });
+}
